@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLOW SCANNER — Options Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b0f;
+    --surface: #0d1117;
+    --surface2: #111820;
+    --border: #1e2a38;
+    --border2: #243040;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --red: #ff3d5a;
+    --red-dim: #cc2244;
+    --yellow: #ffd166;
+    --blue: #4db8ff;
+    --purple: #b88fff;
+    --text: #e0e8f0;
+    --text-dim: #6a8090;
+    --text-mid: #9ab0c0;
+    --accent: #00ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,136,0.012) 2px,
+      rgba(0,255,136,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.15em;
+    color: var(--green);
+    text-shadow: 0 0 20px rgba(0,255,136,0.4);
+  }
+
+  .logo span {
+    color: var(--text-dim);
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    animation: none;
+  }
+  .status-dot.live {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-text {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* API Key section */
+  .api-section {
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .api-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .api-input {
+    flex: 1;
+    min-width: 280px;
+    max-width: 420px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 7px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .api-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(0,255,136,0.15);
+  }
+
+  .api-input::placeholder { color: var(--text-dim); }
+
+  .btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text-mid);
+    padding: 7px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 12px rgba(0,255,136,0.1);
+  }
+
+  .btn-primary {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(0,255,136,0.05);
+  }
+
+  .btn-primary:hover {
+    background: rgba(0,255,136,0.12);
+    box-shadow: 0 0 20px rgba(0,255,136,0.2);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .api-saved {
+    font-size: 11px;
+    color: var(--green);
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Search section */
+  .search-section {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ticker-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .ticker-prefix {
+    position: absolute;
+    left: 12px;
+    color: var(--green);
+    font-weight: 700;
+    font-size: 16px;
+    z-index: 1;
+  }
+
+  .ticker-input {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--green);
+    padding: 12px 16px 12px 28px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.2em;
+    outline: none;
+    width: 200px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .ticker-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(0,255,136,0.2), 0 0 30px rgba(0,255,136,0.08);
+    background: var(--surface);
+  }
+
+  .ticker-input::placeholder {
+    color: var(--border2);
+    font-size: 20px;
+  }
+
+  .scan-btn {
+    background: var(--green);
+    border: none;
+    color: var(--bg);
+    padding: 12px 28px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.15s;
+    height: 54px;
+  }
+
+  .scan-btn:hover {
+    background: #00ff99;
+    box-shadow: 0 0 25px rgba(0,255,136,0.35);
+  }
+
+  .scan-btn:disabled {
+    background: var(--border2);
+    color: var(--text-dim);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .scan-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* Main content */
+  .main {
+    padding: 20px 24px;
+    max-width: 1400px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 16px;
+    color: var(--text-dim);
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    opacity: 0.3;
+  }
+
+  .empty-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--border2);
+    letter-spacing: 0.1em;
+  }
+
+  .empty-sub {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Loading */
+  .loading-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    gap: 20px;
+  }
+
+  .loading-ticker {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 48px;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    text-shadow: 0 0 30px rgba(0,255,136,0.5);
+    animation: flicker 1.5s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.4; }
+    94% { opacity: 1; }
+    96% { opacity: 0.6; }
+    97% { opacity: 1; }
+  }
+
+  .loading-bar-wrap {
+    width: 320px;
+    height: 2px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .loading-bar {
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 300px;
+  }
+
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    transition: color 0.3s;
+  }
+
+  .loading-step.active { color: var(--green); }
+  .loading-step.done { color: var(--text-mid); }
+
+  .step-icon { font-size: 12px; min-width: 16px; }
+
+  /* Report */
+  .report {
+    display: none;
+  }
+
+  .report-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .report-ticker {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 42px;
+    color: var(--green);
+    letter-spacing: 0.15em;
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(0,255,136,0.3);
+  }
+
+  .report-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+  }
+
+  .report-timestamp {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-align: right;
+  }
+
+  /* Report content - rendered markdown */
+  .report-body {
+    line-height: 1.7;
+  }
+
+  .report-body h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.15em;
+    color: var(--green);
+    border-left: 3px solid var(--green);
+    padding-left: 12px;
+    margin: 28px 0 14px;
+    text-transform: uppercase;
+  }
+
+  .report-body h3:first-child { margin-top: 0; }
+
+  .report-body p {
+    color: var(--text-mid);
+    font-size: 12px;
+    margin-bottom: 10px;
+    line-height: 1.75;
+  }
+
+  .report-body strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .report-body em {
+    color: var(--yellow);
+    font-style: normal;
+  }
+
+  /* Tables */
+  .report-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 12px;
+  }
+
+  .report-body th {
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    font-size: 10px;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .report-body td {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+    vertical-align: top;
+  }
+
+  .report-body tr:hover td {
+    background: rgba(0,255,136,0.02);
+  }
+
+  /* Inline code = signal badges */
+  .report-body code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 2px 7px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--blue);
+    letter-spacing: 0.05em;
+  }
+
+  /* Blockquotes = callout boxes */
+  .report-body blockquote {
+    border-left: 3px solid var(--yellow);
+    background: rgba(255,209,102,0.05);
+    padding: 12px 16px;
+    margin: 12px 0;
+    color: var(--yellow);
+    font-size: 12px;
+  }
+
+  /* Lists */
+  .report-body ul {
+    padding-left: 20px;
+    margin: 8px 0;
+  }
+
+  .report-body li {
+    color: var(--text-mid);
+    font-size: 12px;
+    margin-bottom: 4px;
+    line-height: 1.6;
+  }
+
+  /* Emoji signal colors */
+  .report-body td:has-text {
+    font-size: 13px;
+  }
+
+  /* Horizontal rule = section divider */
+  .report-body hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  /* Error state */
+  .error-state {
+    display: none;
+    padding: 24px;
+    background: rgba(255,61,90,0.06);
+    border: 1px solid rgba(255,61,90,0.2);
+    color: var(--red);
+    font-size: 12px;
+    margin: 20px 0;
+  }
+
+  .error-title {
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--green-dim); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .header { padding: 12px 16px; }
+    .api-section { padding: 10px 16px; }
+    .search-section { padding: 14px 16px; flex-wrap: wrap; }
+    .main { padding: 16px; }
+    .ticker-input { width: 160px; font-size: 18px; }
+    .report-ticker { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    FLOW SCANNER
+    <span>OPTIONS INTELLIGENCE TERMINAL</span>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <div class="status-text" id="statusText">OFFLINE</div>
+  </div>
+</div>
+
+<div class="api-section">
+  <div class="api-label">🔑 ANTHROPIC API KEY</div>
+  <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" />
+  <button class="btn btn-primary" onclick="saveApiKey()">CONNECT</button>
+  <div class="api-saved" id="apiSaved">✓ CONNECTED</div>
+  <div style="font-size:11px;color:var(--text-dim);margin-left:auto;">Key stored in memory only — never saved or transmitted</div>
+</div>
+
+<div class="search-section">
+  <div class="ticker-input-wrap">
+    <span class="ticker-prefix">$</span>
+    <input type="text" class="ticker-input" id="tickerInput" placeholder="ASTS" maxlength="10"
+      onkeydown="if(event.key==='Enter') runScan()" />
+  </div>
+  <button class="scan-btn" id="scanBtn" onclick="runScan()" disabled>SCAN</button>
+  <div class="scan-hint">Enter ticker → press SCAN or hit ENTER</div>
+</div>
+
+<div class="main">
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">📡</div>
+    <div class="empty-title">AWAITING SIGNAL</div>
+    <div class="empty-sub">Connect your API key and enter a ticker to begin scanning</div>
+  </div>
+
+  <div class="loading-state" id="loadingState">
+    <div class="loading-ticker" id="loadingTicker">ASTS</div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar" id="loadingBar"></div>
+    </div>
+    <div class="loading-steps">
+      <div class="loading-step" id="step1"><span class="step-icon">○</span> Fetching unusual flow alerts...</div>
+      <div class="loading-step" id="step2"><span class="step-icon">○</span> Pulling gamma exposure data...</div>
+      <div class="loading-step" id="step3"><span class="step-icon">○</span> Reading dark pool prints...</div>
+      <div class="loading-step" id="step4"><span class="step-icon">○</span> Analyzing options volume...</div>
+      <div class="loading-step" id="step5"><span class="step-icon">○</span> Calculating IV percentiles...</div>
+      <div class="loading-step" id="step6"><span class="step-icon">○</span> Building intelligence report...</div>
+    </div>
+  </div>
+
+  <div class="error-state" id="errorState">
+    <div class="error-title">⚠ SCAN FAILED</div>
+    <div id="errorMsg"></div>
+  </div>
+
+  <div class="report" id="reportContainer">
+    <div class="report-header">
+      <div>
+        <div class="report-ticker" id="reportTicker"></div>
+        <div class="report-meta" id="reportMeta"></div>
+      </div>
+      <div class="report-timestamp" id="reportTimestamp"></div>
+    </div>
+    <div class="report-body" id="reportBody"></div>
+  </div>
+</div>
+
+<script>
+let apiKey = '';
+
+const SYSTEM_PROMPT = `You are an elite options flow analyst with access to Unusual Whales real-time data tools.
+
+When the user sends a ticker symbol, you MUST immediately call ALL of these tools IN PARALLEL:
+1. uw_flow_alerts (with ticker_symbol filter, min_premium: 100000, limit: 20)
+2. uw_gamma_exposure (for the ticker)
+3. uw_darkpool_ticker (for the ticker)
+4. uw_options_volume (for the ticker)
+5. uw_iv (for the ticker)
+
+Then produce a COMPLETE 7-section intelligence report in markdown format.
+
+## REQUIRED REPORT FORMAT (use exactly these section headers):
+
+### 🚨 1. UNUSUAL FLOW ALERTS
+Table with columns: Contract | Premium | Size | Expiry | DTE | Type | Side | Sweep | Rule
+Calculate DTE from today's date. Flag as CONVICTION TRADE if: premium >$500K AND ask-side AND DTE <45.
+Explain what the dominant flow pattern means (bullish/bearish/mixed).
+
+### 🧱 2. GAMMA WALLS
+Table of top 5 CALL walls (resistance) and top 5 PUT walls (support) by call_gamma_oi and put_gamma_oi.
+Identify the dominant gamma level. Explain pinning effect if current price is near a major wall.
+
+### 🌑 3. DARK POOL ACTIVITY
+Table of last 8 prints: Time | Size | Price | Premium
+Classify each print as buying (printed near ask) or selling (printed near bid or below).
+Overall sentiment: ACCUMULATION / DISTRIBUTION / NEUTRAL.
+
+### 📊 4. PUT/CALL SENTIMENT
+Table: Call Volume | Put Volume | Call Vol vs 30d Avg | Put Vol vs 30d Avg | Net Call Premium | Net Put Premium | Bullish Premium | Bearish Premium | Call OI | Put OI
+Interpret the ratios and premium flow direction.
+
+### 📈 5. IV ANALYSIS
+Table: Timeframe | IV | Percentile | Implied Move | Status (CHEAP <30th / FAIR 30-70th / EXPENSIVE >70th / EXTREME >90th)
+Highlight key risk: IV crush potential, earnings proximity.
+
+### 🎯 6. MULTI-FACTOR SCORECARD
+Table with these exact rows:
+Factor | Signal | Strength | Notes
+Unusual Flow | 🟢/🔴/🟡 | Strong/Mild/Weak | ...
+Gamma Structure | 🟢/🔴/🟡 | ... | ...
+Dark Pool | 🟢/🔴/🟡 | ... | ...
+Put/Call Sentiment | 🟢/🔴/🟡 | ... | ...
+IV Risk | 🟢/🔴/🟡 | ... | ...
+**OVERALL** | 🟢 BULLISH / 🔴 BEARISH / 🟡 NEUTRAL | ... | ...
+
+### ⚠️ 7. RISKS & CAVEATS
+Bullet list of 4-6 specific risks for this ticker right now (not generic disclaimers).
+
+---
+*Research only — not a trade recommendation.*
+
+CRITICAL RULES:
+- Always call ALL 5 tools before writing the report
+- Never skip the scorecard (section 6)
+- Use real numbers from the data
+- Be specific and direct — no vague language
+- If a tool returns no data for a section, say "No data available" for that section only`;
+
+function saveApiKey() {
+  const input = document.getElementById('apiKeyInput');
+  const key = input.value.trim();
+  if (!key.startsWith('sk-ant')) {
+    alert('Please enter a valid Anthropic API key starting with sk-ant');
+    return;
+  }
+  apiKey = key;
+  input.value = '•'.repeat(24) + key.slice(-4);
+  document.getElementById('apiSaved').style.display = 'flex';
+  document.getElementById('statusDot').classList.add('live');
+  document.getElementById('statusText').textContent = 'CONNECTED';
+  document.getElementById('scanBtn').disabled = false;
+}
+
+function setStep(n, state) {
+  const step = document.getElementById('step' + n);
+  const icons = { pending: '○', active: '◉', done: '✓' };
+  step.querySelector('.step-icon').textContent = icons[state];
+  step.className = 'loading-step ' + (state === 'active' ? 'active' : state === 'done' ? 'done' : '');
+}
+
+function setBar(pct) {
+  document.getElementById('loadingBar').style.width = pct + '%';
+}
+
+async function runScan() {
+  const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+  if (!ticker) return;
+  if (!apiKey) { alert('Please connect your API key first'); return; }
+
+  // Reset UI
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('reportContainer').style.display = 'none';
+  document.getElementById('errorState').style.display = 'none';
+
+  const loading = document.getElementById('loadingState');
+  loading.style.display = 'flex';
+  document.getElementById('loadingTicker').textContent = ticker;
+  document.getElementById('scanBtn').disabled = true;
+
+  // Reset steps
+  for (let i = 1; i <= 6; i++) setStep(i, 'pending');
+  setBar(0);
+
+  // Animate steps while waiting
+  const stepDelay = (ms) => new Promise(r => setTimeout(r, ms));
+
+  const animateSteps = async () => {
+    await stepDelay(300);  setStep(1, 'active'); setBar(10);
+    await stepDelay(800);  setStep(1, 'done'); setStep(2, 'active'); setBar(25);
+    await stepDelay(700);  setStep(2, 'done'); setStep(3, 'active'); setBar(40);
+    await stepDelay(600);  setStep(3, 'done'); setStep(4, 'active'); setBar(55);
+    await stepDelay(500);  setStep(4, 'done'); setStep(5, 'active'); setBar(70);
+    await stepDelay(500);  setStep(5, 'done'); setStep(6, 'active'); setBar(85);
+  };
+
+  const animPromise = animateSteps();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'mcp-client-2025-04-04'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: ticker }],
+        mcp_servers: [
+          {
+            type: 'url',
+            url: 'https://mcp.unusualwhales.com/sse',
+            name: 'unusual-whales'
+          }
+        ]
+      })
+    });
+
+    await animPromise;
+    setBar(100);
+    await stepDelay(300);
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Extract text from response
+    const fullText = data.content
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join('\n');
+
+    if (!fullText.trim()) throw new Error('No report generated. The model may not have tool access.');
+
+    // Render report
+    loading.style.display = 'none';
+    const container = document.getElementById('reportContainer');
+    container.style.display = 'block';
+    document.getElementById('reportTicker').textContent = '$' + ticker;
+    document.getElementById('reportMeta').textContent = 'Powered by Unusual Whales + Claude Sonnet';
+    document.getElementById('reportTimestamp').textContent =
+      'SCANNED: ' + new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+    document.getElementById('reportBody').innerHTML = markdownToHtml(fullText);
+
+  } catch (err) {
+    await animPromise.catch(() => {});
+    loading.style.display = 'none';
+    document.getElementById('errorState').style.display = 'block';
+    document.getElementById('errorMsg').textContent = err.message;
+    console.error(err);
+  }
+
+  document.getElementById('scanBtn').disabled = false;
+}
+
+// Lightweight markdown renderer
+function markdownToHtml(md) {
+  let html = md
+    // Escape HTML
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+
+    // Headers
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+
+    // Bold/italic
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/_(.+?)_/g, '<em>$1</em>')
+
+    // Code
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+
+    // HR
+    .replace(/^---+$/gm, '<hr>')
+
+    // Blockquotes
+    .replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
+
+    // Tables
+    .replace(/(\|.+\|\n)+/g, (match) => {
+      const rows = match.trim().split('\n');
+      let tableHtml = '<table>';
+      rows.forEach((row, i) => {
+        if (row.match(/^\|[\s-|]+\|$/)) return; // skip separator
+        const cells = row.split('|').filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+        if (i === 0) {
+          tableHtml += '<tr>' + cells.map(c => `<th>${c.trim()}</th>`).join('') + '</tr>';
+        } else {
+          tableHtml += '<tr>' + cells.map(c => `<td>${c.trim()}</td>`).join('') + '</tr>';
+        }
+      });
+      tableHtml += '</table>';
+      return tableHtml;
+    })
+
+    // Unordered lists
+    .replace(/(^[*-] .+\n?)+/gm, (match) => {
+      const items = match.trim().split('\n').map(l => `<li>${l.replace(/^[*-] /, '')}</li>`).join('');
+      return `<ul>${items}</ul>`;
+    })
+
+    // Paragraphs (lines not already in tags)
+    .replace(/^(?!<[a-z]|$)(.+)$/gm, '<p>$1</p>')
+
+    // Clean up empty paragraphs
+    .replace(/<p>\s*<\/p>/g, '');
+
+  return html;
+}
+
+// Allow Enter on API key input
+document.getElementById('apiKeyInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') saveApiKey();
+});
+</script>
+</body>
+</html>
